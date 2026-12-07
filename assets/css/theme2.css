@@ -123,3 +123,71 @@ body::after{width:50vmax;height:50vmax;right:-16vmax;bottom:-18vmax;background:r
   body::before,body::after{filter:blur(60px);opacity:.4}
   .card:hover{transform:none}
 }
+
+/* ==========================================================
+   iPad / Home-screen layout  (الشاشة الرئيسية + التطبيقات)
+   ========================================================== */
+.app.ipad{display:block;position:relative;overflow:hidden;height:100dvh}
+.app.ipad::before{display:none}
+.statusbar{position:absolute;top:0;left:0;right:0;height:34px;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  font:600 .72rem var(--mono);color:#dfe6f5;letter-spacing:.06em;background:linear-gradient(rgba(0,0,0,.35),transparent);animation:dropIn .7s var(--ease) both}
+.statusbar .sb-left b{font-family:var(--display);letter-spacing:.14em;color:var(--cyan)}
+.statusbar .sb-right{display:flex;align-items:center;gap:10px}
+.statusbar .online{font-size:.6rem;color:var(--green)}
+
+.home{position:absolute;inset:0;padding:54px 5vw 24px;display:flex;flex-direction:column;gap:26px;overflow-y:auto;
+  transition:transform .55s var(--ease),filter .55s var(--ease),opacity .45s}
+.app.in-app .home{transform:scale(.9);filter:blur(10px) brightness(.6);opacity:.6;pointer-events:none}
+.widgets{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;max-width:880px;width:100%;margin:0 auto}
+.w-clock,.w-user{border-radius:26px;padding:20px 22px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--glass-b);
+  box-shadow:0 18px 50px rgba(0,0,0,.4);animation:riseIn .8s var(--ease) both}
+.w-user{display:flex;align-items:center;gap:14px;animation-delay:.1s}
+.w-user b{display:block;font-size:.95rem}.w-user small{font:500 .62rem var(--mono);letter-spacing:.14em;color:var(--cyan);text-transform:uppercase}
+.w-time{font:400 clamp(2rem,6vw,3.2rem)/1 var(--display);background:linear-gradient(180deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.w-date{margin-top:8px;color:var(--muted);font:500 .74rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:26px 10px;max-width:880px;width:100%;margin:0 auto;justify-items:center}
+.app-icon{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:none;color:var(--text);cursor:pointer;width:92px;
+  animation:popIn .7s var(--ease) both;animation-delay:calc(var(--i,0)*60ms + 250ms);transition:transform .3s var(--ease)}
+.app-icon .ico{position:relative;width:72px;height:72px;border-radius:22px;display:grid;place-items:center;font-size:1.7rem;color:#fff;
+  background:var(--g);box-shadow:0 12px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -8px 16px rgba(0,0,0,.18);
+  transition:transform .35s var(--ease),box-shadow .35s}
+.app-icon .ico::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.28),transparent 45%);pointer-events:none}
+.app-icon .ico i{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.app-icon:hover .ico{transform:translateY(-6px) scale(1.08);box-shadow:0 20px 38px rgba(0,0,0,.55),0 0 30px rgba(242,193,78,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+.app-icon:active .ico{transform:scale(.88)}
+.app-icon .nm{font:500 .72rem var(--sans);text-shadow:0 1px 6px rgba(0,0,0,.7);letter-spacing:.02em}
+.bdg{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:12px;background:#ff3b30;color:#fff;font:700 .7rem/22px var(--sans);
+  text-align:center;border:2px solid #0b1324;animation:breathe 2s infinite}
+
+.dock{margin:auto auto 0;display:flex;gap:18px;padding:12px 20px;border-radius:30px;background:var(--glass);backdrop-filter:blur(26px) saturate(160%);
+  border:1px solid var(--glass-b);box-shadow:0 20px 60px rgba(0,0,0,.5);animation:riseIn .9s var(--ease) .5s both}
+.dock .app-icon{animation:none;width:76px}.dock .ico{width:60px;height:60px;font-size:1.4rem;border-radius:18px}.dock .nm{font-size:.62rem}
+
+/* ----- نافذة التطبيق ----- */
+.appwin{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(8,14,28,.96),rgba(4,8,16,.98));
+  animation:appOpen .55s var(--ease) both;border-radius:0;overflow:hidden}
+.appwin.closing{animation:appClose .32s cubic-bezier(.5,0,.75,0) both}
+@keyframes appOpen{from{transform:scale(.08);opacity:0;border-radius:40px}60%{opacity:1}to{transform:scale(1);opacity:1;border-radius:0}}
+@keyframes appClose{from{transform:scale(1);opacity:1}to{transform:scale(.08);opacity:0;border-radius:40px}}
+.appwin::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--g);z-index:3}
+.appbar{height:78px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px 10px;gap:10px;
+  background:rgba(6,11,22,.6);backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--glass-b)}
+.appbar .back{display:flex;align-items:center;gap:7px;border:none;background:rgba(255,255,255,.07);color:var(--cyan);padding:9px 15px;border-radius:14px;
+  font:600 .82rem var(--sans);cursor:pointer;transition:transform .25s var(--ease),background .2s}
+.appbar .back:hover{background:rgba(242,193,78,.14);transform:translateX(-3px)}
+.appbar .h-title{display:flex;align-items:center;gap:10px}
+.appbar .h-title h2{font-size:1rem}
+.mini-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--g);color:#fff;font-size:.82rem;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.appbar-sp{width:92px}
+.appwin .content{padding-bottom:70px}
+.home-bar{position:absolute;bottom:0;left:0;right:0;height:34px;border:none;background:none;cursor:pointer;display:grid;place-items:center;z-index:5}
+.home-bar span{width:140px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);transition:width .3s var(--ease),background .3s}
+.home-bar:hover span{width:190px;background:var(--cyan)}
+
+@media (max-width:640px){
+  .widgets{grid-template-columns:1fr}
+  .app-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:20px 4px}
+  .app-icon{width:78px}.app-icon .ico{width:62px;height:62px;font-size:1.45rem;border-radius:19px}
+  .appbar-sp{width:60px}
+}

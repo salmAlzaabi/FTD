@@ -25,14 +25,17 @@
 
   // 3) Count-up للأرقام في .stat .val
   const countUp = (el) => {
+    if (el.dataset.cuRun) return;                       // يعدّ الحين، لا تعيد
     const end = parseInt(el.textContent.replace(/[^\d]/g, ''), 10);
     if (!isFinite(end) || end <= 0 || el.dataset.cu === String(end)) return;
     el.dataset.cu = String(end);
     if (reduce) return;
+    el.dataset.cuRun = '1';
     const t0 = performance.now(), dur = 900;
     const step = (t) => {
-      const p = Math.min(1, (t - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
-      el.textContent = v; if (p < 1) requestAnimationFrame(step);
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step); else delete el.dataset.cuRun;
     };
     requestAnimationFrame(step);
   };

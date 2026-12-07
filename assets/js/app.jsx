@@ -295,6 +295,14 @@ const NAV = [
   { k: 'crypto', icon: 'fa-lock', label: 'Crypto' },
   { k: 'logs', icon: 'fa-terminal', label: 'Logs' }
 ];
+const APP_COLORS = {
+  dashboard: 'linear-gradient(145deg,#ffd66e,#e0a82e)', cases: 'linear-gradient(145deg,#4f9dff,#2a52b8)',
+  wanted: 'linear-gradient(145deg,#ff7b6e,#c9302a)', civilians: 'linear-gradient(145deg,#3ddc97,#13915c)',
+  network: 'linear-gradient(145deg,#b583ff,#6a3cd6)', ops: 'linear-gradient(145deg,#38d6e8,#1478a8)',
+  tasks: 'linear-gradient(145deg,#ffa24d,#d9601a)', taskreport: 'linear-gradient(145deg,#8fd14f,#4a8f1a)',
+  staff: 'linear-gradient(145deg,#8a97b0,#4a566e)', crypto: 'linear-gradient(145deg,#f56fa8,#b52a68)',
+  logs: 'linear-gradient(145deg,#4b5568,#1f2736)', profile: 'linear-gradient(145deg,#6c7cff,#3a46c9)', out: 'linear-gradient(145deg,#ff6b61,#b8241c)'
+};
 const FORM_COL = { case: 'cases', wanted: 'wanted', civilian: 'civilians', staff: 'users', node: 'nodes', link: 'links' };
 
 const Portal = ({ user, onLogout }) => {
@@ -309,7 +317,9 @@ const Portal = ({ user, onLogout }) => {
   const links = useCol('links');
   const users = useCol('users');
   const tasks = useCol('tasks');
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState(null); // null = الشاشة الرئيسية
+  const [org, setOrg] = useState('50% 50%');
+  const [closing, setClosing] = useState(false);
   const [modal, setModal] = useState(null); // { kind, item }
   const logs = useCol('logs');
   const clock = useClock();
@@ -373,43 +383,65 @@ const Portal = ({ user, onLogout }) => {
   };
 
   const current = NAV.find((n) => n.k === tab);
+  const openApp = (k, e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setOrg(`${r.left + r.width / 2}px ${r.top + r.height / 2}px`);
+    setClosing(false); setTab(k);
+  };
+  const goHome = () => { setClosing(true); setTimeout(() => { setTab(null); setClosing(false); }, 320); };
+  useEffect(() => {
+    const h = (e) => { if (e.key === 'Escape' && tab && !modal) goHome(); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [tab, modal]);
+  const badge = { tasks: (isCmd || isMoJ) ? tasks.filter((t) => t.status === 'submitted').length : 0 };
   const pageProps = { user, isCmd, isMoJ, openModal, remove, log };
 
   return (
-    <div className="app fade-in">
-      <aside className="rail">
-        <div className="rail-logo">
-          <Logo size={38} />
-          <div className="rail-brand"><b>{C.BRAND}</b><small>{C.BRAND_FULL.split(' ').slice(0, 2).join(' ')}</small></div>
+    <div className={`app ipad ${tab ? 'in-app' : 'at-home'}`}>
+      {/* ===== Status bar ===== */}
+      <div className="statusbar">
+        <span className="sb-left"><b>{C.BRAND}</b></span>
+        <span className="sb-mid">{clock}</span>
+        <span className="sb-right"><span className="online"><span className="dot" />ONLINE</span><i className="fa-solid fa-signal" /><i className="fa-solid fa-battery-full" /></span>
+      </div>
+
+      {/* ===== Home screen ===== */}
+      <div className="home">
+        <div className="widgets">
+          <div className="w-clock">
+            <div className="w-time">{clock}</div>
+            <div className="w-date">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          </div>
+          <div className="w-user">
+            <Logo size={44} />
+            <div><b>{user.name}</b><small>{user.rank}</small></div>
+          </div>
         </div>
-        <nav className="rail-nav">
-          {navItems.map((n) => (
-            <button key={n.k} className={`nav-item ${tab === n.k ? 'active' : ''}`} onClick={() => setTab(n.k)}>
-              <i className={`fa-solid ${n.icon}`} /><span>{n.label}</span>
+        <div className="app-grid">
+          {navItems.map((n, i) => (
+            <button key={n.k} className="app-icon" style={{ '--i': i, '--g': APP_COLORS[n.k] || APP_COLORS.dashboard }} onClick={(e) => openApp(n.k, e)}>
+              <span className="ico"><i className={`fa-solid ${n.icon}`} />{badge[n.k] > 0 && <em className="bdg">{badge[n.k]}</em>}</span>
+              <span className="nm">{n.label}</span>
             </button>
           ))}
-        </nav>
-        <div className="rail-bottom">
-          <button className="rail-btn" onClick={() => openModal('profile')} title="Profile">
-            <i className="fa-solid fa-user-shield" /><span className="nm">{user.name}</span>
-          </button>
-          <button className="rail-btn out" onClick={onLogout} title="Sign Out">
-            <i className="fa-solid fa-right-from-bracket" /><span className="nm">Sign Out</span>
-          </button>
         </div>
-      </aside>
+        <div className="dock">
+          <button className="app-icon" style={{ '--g': APP_COLORS.profile }} onClick={() => openModal('profile')}><span className="ico"><i className="fa-solid fa-user-shield" /></span><span className="nm">Profile</span></button>
+          <button className="app-icon" style={{ '--g': APP_COLORS.out }} onClick={onLogout}><span className="ico"><i className="fa-solid fa-right-from-bracket" /></span><span className="nm">Sign Out</span></button>
+        </div>
+      </div>
 
-      <div className="main">
-        <header className="header">
-          <div className="h-title"><i className={`fa-solid ${current.icon}`} /><h2>{current.label}</h2></div>
-          <div className="h-right">
-            <span className="online"><span className="dot" />ONLINE</span>
-            <span>{clock}</span>
-          </div>
-        </header>
-        <main className="content">
-          {DB.mode === 'local' && <div className="notice" style={{ margin: '0 0 12px' }}><div className="mono" style={{ fontSize: '.68rem', color: 'var(--amber)', lineHeight: 1.6 }}><i className="fa-solid fa-triangle-exclamation" /> DATA IS STORED ON THIS DEVICE ONLY — other agents cannot see it. Deploy on Netlify (functions enabled) or add Firebase keys in config.js.</div></div>}
-          <div className="page fade-up" key={tab}>
+      {/* ===== Open app window ===== */}
+      {tab && current && (
+        <div className={`appwin ${closing ? 'closing' : ''}`} style={{ transformOrigin: org, '--g': APP_COLORS[tab] || APP_COLORS.dashboard }}>
+          <header className="appbar">
+            <button className="back" onClick={goHome}><i className="fa-solid fa-chevron-left" /><span>Home</span></button>
+            <div className="h-title"><span className="mini-ico"><i className={`fa-solid ${current.icon}`} /></span><h2>{current.label}</h2></div>
+            <span className="appbar-sp" />
+          </header>
+          <main className="content">
+                      {DB.mode === 'local' && <div className="notice" style={{ margin: '0 0 12px' }}><div className="mono" style={{ fontSize: '.68rem', color: 'var(--amber)', lineHeight: 1.6 }}><i className="fa-solid fa-triangle-exclamation" /> DATA IS STORED ON THIS DEVICE ONLY — other agents cannot see it. Deploy on Netlify (functions enabled) or add Firebase keys in config.js.</div></div>}
+            <div className="page fade-up" key={tab}>
             {tab === 'dashboard' && <DashboardPage {...pageProps} cases={cases} wanted={wanted} civilians={civilians} users={users} />}
             {tab === 'cases' && <CasesPage {...pageProps} cases={cases} />}
             {tab === 'wanted' && <WantedPage {...pageProps} wanted={wanted} />}
@@ -421,10 +453,11 @@ const Portal = ({ user, onLogout }) => {
             {tab === 'staff' && <StaffPage {...pageProps} users={users} />}
             {tab === 'crypto' && <CryptoPage />}
             {tab === 'logs' && <LogsPage logs={logs} />}
-          </div>
-        </main>
-      </div>
-
+            </div>
+          </main>
+          <button className="home-bar" onClick={goHome} aria-label="Home"><span /></button>
+        </div>
+      )}
       {modal && <RecordModal nodes={nodes} modal={modal} onClose={closeModal} onSave={save} user={user} onLogout={onLogout} />}
     </div>
   );
