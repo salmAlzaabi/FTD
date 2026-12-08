@@ -296,7 +296,7 @@ const NAV = [
   { k: 'logs', icon: 'fa-terminal', label: 'Logs' }
 ];
 const APP_COLORS = {
-  dashboard: 'linear-gradient(145deg,#ffd66e,#e0a82e)', cases: 'linear-gradient(145deg,#4f9dff,#2a52b8)',
+  dashboard: 'linear-gradient(145deg,#60a5fa,#2563eb)', cases: 'linear-gradient(145deg,#4f9dff,#2a52b8)',
   wanted: 'linear-gradient(145deg,#ff7b6e,#c9302a)', civilians: 'linear-gradient(145deg,#3ddc97,#13915c)',
   network: 'linear-gradient(145deg,#b583ff,#6a3cd6)', ops: 'linear-gradient(145deg,#38d6e8,#1478a8)',
   tasks: 'linear-gradient(145deg,#ffa24d,#d9601a)', taskreport: 'linear-gradient(145deg,#8fd14f,#4a8f1a)',
@@ -319,7 +319,7 @@ const Portal = ({ user, onLogout }) => {
   const tasks = useCol('tasks');
   const [tab, setTab] = useState(null); // null = الشاشة الرئيسية
   const [org, setOrg] = useState('50% 50%');
-  const [closing, setClosing] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(null); // { kind, item }
   const logs = useCol('logs');
   const clock = useClock();
@@ -382,134 +382,99 @@ const Portal = ({ user, onLogout }) => {
     } catch (err) { console.error(err); ui.toast('Error: ' + err.message, 'error'); }
   };
 
-  const current = NAV.find((n) => n.k === tab);
-  const openApp = (k, e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setOrg(`${r.left + r.width / 2}px ${r.top + r.height / 2}px`);
-    setClosing(false); setTab(k);
-  };
-  const goHome = () => { setClosing(true); setTimeout(() => { setTab(null); setClosing(false); }, 320); };
-  useEffect(() => {
-    const h = (e) => { if (e.key === 'Escape' && tab && !modal) goHome(); };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  }, [tab, modal]);
   const badge = { tasks: (isCmd || isMoJ) ? tasks.filter((t) => t.status === 'submitted').length : 0 };
   const pageProps = { user, isCmd, isMoJ, openModal, remove, log };
 
+  const cur = tab || 'dashboard';
+  const go = (k) => { setTab(k); setMenu(false); };
+  const feed = sortNew(logs).slice(0, 4);
   return (
-    <div className={`app ipad ${tab ? 'in-app' : 'at-home'}`}>
-      {/* ===== Status bar ===== */}
-      <div className="statusbar">
-        <span className="sb-left"><b>{C.BRAND}</b></span>
-        <span className="sb-mid">{clock}</span>
-        <span className="sb-right"><span className="online"><span className="dot" />ONLINE</span><i className="fa-solid fa-signal" /><i className="fa-solid fa-battery-full" /></span>
-      </div>
-
-      {/* ===== Home screen ===== */}
-      <div className="home">
-        <div className="widgets">
-          <div className="w-clock">
-            <div className="w-time">{clock}</div>
-            <div className="w-date">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          </div>
-          <div className="w-user">
-            <Logo size={44} />
-            <div><b>{user.name}</b><small>{user.rank}</small></div>
-          </div>
-        </div>
-        <div className="app-grid">
+    <div className="app shell">
+      <aside className={`side ${menu ? 'open' : ''}`}>
+        <div className="side-brand"><Logo size={46} /><div><b>FEDERAL TACTICAL</b><small>DIRECTORATE</small></div></div>
+        <nav className="side-nav">
           {navItems.map((n, i) => (
-            <button key={n.k} className="app-icon" style={{ '--i': i, '--g': APP_COLORS[n.k] || APP_COLORS.dashboard }} onClick={(e) => openApp(n.k, e)}>
-              <span className="ico"><i className={`fa-solid ${n.icon}`} />{badge[n.k] > 0 && <em className="bdg">{badge[n.k]}</em>}</span>
-              <span className="nm">{n.label}</span>
+            <button key={n.k} className={`side-item ${cur === n.k ? 'active' : ''}`} onClick={() => go(n.k)}>
+              <span className="num">{i + 1}</span><span className="lb">{n.label}</span>
+              {badge[n.k] > 0 && <em className="bdg">{badge[n.k]}</em>}
             </button>
           ))}
+        </nav>
+        <div className="side-foot">
+          <button className="me" onClick={() => openModal('profile')}><Logo size={40} /><div><b>{user.name}</b><small><i className="dot" /> {user.rank}</small></div></button>
+          <button className="side-out" onClick={onLogout}><i className="fa-solid fa-right-from-bracket" /> SIGN OUT</button>
         </div>
-        <div className="dock">
-          <button className="app-icon" style={{ '--g': APP_COLORS.profile }} onClick={() => openModal('profile')}><span className="ico"><i className="fa-solid fa-user-shield" /></span><span className="nm">Profile</span></button>
-          <button className="app-icon" style={{ '--g': APP_COLORS.out }} onClick={onLogout}><span className="ico"><i className="fa-solid fa-right-from-bracket" /></span><span className="nm">Sign Out</span></button>
+      </aside>
+      {menu && <div className="side-shade" onClick={() => setMenu(false)} />}
+      <div className="main">
+        <div className="topbar">
+          <button className="burger" onClick={() => setMenu(true)}><i className="fa-solid fa-bars" /></button>
+          <div className="search"><i className="fa-solid fa-magnifying-glass" /><input placeholder="SEARCH OPERATORS, MISSIONS, FILES..." /></div>
+          <div className="sys"><span className="dot" />SYSTEM ONLINE<span className="hide-sm">ENCRYPTION AES-256</span><span>{clock}</span></div>
         </div>
+        <main className="content">
+          {DB.mode === 'local' && <div className="notice" style={{ margin: '0 0 12px' }}><div className="mono" style={{ fontSize: '.68rem', color: 'var(--amber)', lineHeight: 1.6 }}><i className="fa-solid fa-triangle-exclamation" /> DATA IS STORED ON THIS DEVICE ONLY — other agents cannot see it. Deploy on Netlify (functions enabled) or add Firebase keys in config.js.</div></div>}
+          <div className="page" key={cur}>
+            {cur === 'dashboard' && <DashboardPage {...pageProps} cases={cases} wanted={wanted} civilians={civilians} users={users} feed={feed} navItems={navItems} go={go} badge={badge} />}
+            {cur === 'cases' && <CasesPage {...pageProps} cases={cases} />}
+            {cur === 'wanted' && <WantedPage {...pageProps} wanted={wanted} />}
+            {cur === 'civilians' && <CiviliansPage {...pageProps} civilians={civilians} />}
+            {cur === 'network' && <NetworkPage {...pageProps} nodes={nodes} links={links} />}
+            {cur === 'ops' && <OpsPage {...pageProps} duty={duty} markers={markers} />}
+            {cur === 'tasks' && <TasksPage {...pageProps} tasks={tasks} />}
+            {cur === 'taskreport' && isCmd && <TaskReportPage tasks={tasks} />}
+            {cur === 'staff' && <StaffPage {...pageProps} users={users} />}
+            {cur === 'crypto' && <CryptoPage />}
+            {cur === 'logs' && <LogsPage logs={logs} />}
+          </div>
+        </main>
       </div>
-
-      {/* ===== Open app window ===== */}
-      {tab && current && (
-        <div className={`appwin ${closing ? 'closing' : ''}`} style={{ transformOrigin: org, '--g': APP_COLORS[tab] || APP_COLORS.dashboard }}>
-          <header className="appbar">
-            <button className="back" onClick={goHome}><i className="fa-solid fa-chevron-left" /><span>Home</span></button>
-            <div className="h-title"><span className="mini-ico"><i className={`fa-solid ${current.icon}`} /></span><h2>{current.label}</h2></div>
-            <span className="appbar-sp" />
-          </header>
-          <main className="content">
-                      {DB.mode === 'local' && <div className="notice" style={{ margin: '0 0 12px' }}><div className="mono" style={{ fontSize: '.68rem', color: 'var(--amber)', lineHeight: 1.6 }}><i className="fa-solid fa-triangle-exclamation" /> DATA IS STORED ON THIS DEVICE ONLY — other agents cannot see it. Deploy on Netlify (functions enabled) or add Firebase keys in config.js.</div></div>}
-            <div className="page fade-up" key={tab}>
-            {tab === 'dashboard' && <DashboardPage {...pageProps} cases={cases} wanted={wanted} civilians={civilians} users={users} />}
-            {tab === 'cases' && <CasesPage {...pageProps} cases={cases} />}
-            {tab === 'wanted' && <WantedPage {...pageProps} wanted={wanted} />}
-            {tab === 'civilians' && <CiviliansPage {...pageProps} civilians={civilians} />}
-            {tab === 'network' && <NetworkPage {...pageProps} nodes={nodes} links={links} />}
-            {tab === 'ops' && <OpsPage {...pageProps} duty={duty} markers={markers} />}
-            {tab === 'tasks' && <TasksPage {...pageProps} tasks={tasks} />}
-            {tab === 'taskreport' && isCmd && <TaskReportPage tasks={tasks} />}
-            {tab === 'staff' && <StaffPage {...pageProps} users={users} />}
-            {tab === 'crypto' && <CryptoPage />}
-            {tab === 'logs' && <LogsPage logs={logs} />}
-            </div>
-          </main>
-          <button className="home-bar" onClick={goHome} aria-label="Home"><span /></button>
-        </div>
-      )}
       {modal && <RecordModal nodes={nodes} modal={modal} onClose={closeModal} onSave={save} user={user} onLogout={onLogout} />}
     </div>
   );
 };
 
 /* ---------------- Dashboard ---------------- */
-const DashboardPage = ({ cases, wanted, civilians, users, openModal }) => {
+const DashboardPage = ({ cases, wanted, civilians, users, openModal, feed, navItems, go, badge }) => {
   const open = cases.filter((c) => c.status === 'Open').length;
-  const closed = cases.filter((c) => c.status === 'Closed').length;
-  const total = cases.length;
-  const pct = total ? Math.round((closed / total) * 100) : 0;
   const stats = [
-    { label: 'Open Cases', val: open, icon: 'fa-folder-open', c: 'var(--red)' },
-    { label: 'Wanted', val: wanted.length, icon: 'fa-crosshairs', c: 'var(--cyan)' },
-    { label: 'Civilians', val: civilians.length, icon: 'fa-fingerprint', c: 'var(--amber)' },
-    { label: 'Agents', val: users.length, icon: 'fa-user-gear', c: 'var(--violet)' }
+    { label: 'OPEN CASES', val: open }, { label: 'WANTED', val: wanted.length },
+    { label: 'CIVILIANS', val: civilians.length }, { label: 'AGENTS', val: users.length }
   ];
+  const desc = { cases: 'Investigations and reports', wanted: 'Active wanted persons', civilians: 'Citizen database', network: 'Criminal network map', ops: 'Live map and duty', tasks: 'Justice tasks and approvals', taskreport: 'Task review report', staff: 'Agents, ranks and access', crypto: 'Secure encryption tools', logs: 'System activity log' };
+  const mods = navItems.filter((n) => n.k !== 'dashboard');
   return (
     <>
-      <PageHead title="Dashboard" />
-      <div className="stat-grid">
-        {stats.map((s) => (
-          <div key={s.label} className="card accent stat" style={{ '--c': s.c }}>
-            <div className="val">{s.val}</div>
-            <div className="lbl">{s.label}</div>
-            <i className={`fa-solid ${s.icon} ghost`} />
-          </div>
-        ))}
-      </div>
-      <div className="card pad">
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-          <span className="mono" style={{ fontSize: '.66rem', letterSpacing: '.18em', color: 'var(--muted)' }}>CASE RESOLUTION RATE</span>
-          <span className="mono" style={{ color: 'var(--cyan)', fontWeight: 700 }}>{pct}%</span>
-        </div>
-        <div className="progress"><div style={{ width: `${pct}%` }} /></div>
-        <p style={{ fontSize: '.8rem', color: 'var(--dim)', marginTop: 12 }}>{closed} closed · {open} active · {total} total</p>
-      </div>
-      <div className="page-head">
-        <h1 style={{ '--c': 'var(--muted)', fontSize: '.9rem' }}>Recent Cases</h1>
-        <button className="btn btn-outline btn-sm" onClick={() => openModal('case')}><i className="fa-solid fa-plus" /> New Case</button>
-      </div>
-      <div className="card row-sep">
-        {total === 0 ? <Empty icon="fa-folder-open" text="No cases on record" /> :
-          sortNew(cases).slice(0, 4).map((c) => (
-            <div key={c.id} className="item" style={{ gap: 8 }}>
-              <div className="item-top">
-                <h3 dir="auto">{c.title}</h3>
-                <span className={`badge ${c.status === 'Open' ? 'b-open' : 'b-closed'}`}>{c.status}</span>
-              </div>
-              <p className="body clamp" dir="auto">{c.details}</p>
+      <div className="dash-top">
+        <section className="hero">
+          <div className="hero-txt">
+            <span className="eyebrow">// ONE CORE. EVERY ANGLE COVERED.</span>
+            <h1>ELITE ONLY.<br /><em>UNSHAKEN.</em></h1>
+            <p>The strongest. The most stable. Federal Tactical Directorate command portal.</p>
+            <div className="hero-btns">
+              <button className="btn-sq solid" onClick={() => openModal('case')}>NEW CASE ▸</button>
+              <button className="btn-sq" onClick={() => go('wanted')}>WANTED</button>
             </div>
-          ))}
+          </div>
+          <div className="hero-seal"><Logo size={190} /></div>
+        </section>
+        <section className="feed">
+          <h3>// LIVE FEED</h3>
+          {feed.length === 0 && <div className="feed-i"><small>SYSTEM</small>No activity yet</div>}
+          {feed.map((l) => <div key={l.id} className="feed-i"><small>{(l.user || 'SYSTEM').toUpperCase()}</small><span dir="auto">{l.action}</span></div>)}
+        </section>
+      </div>
+      <div className="stats">
+        {stats.map((s) => <div key={s.label} className="st"><div className="val">{s.val}</div><div className="lbl">{s.label}</div></div>)}
+      </div>
+      <div className="mods">
+        {mods.map((n) => (
+          <button key={n.k} className="mod" onClick={() => go(n.k)}>
+            <span className="num">{navItems.indexOf(n) + 1}</span>
+            {badge[n.k] > 0 && <span className="tag"><i className="dot" />{badge[n.k]} PENDING</span>}
+            <h4>{n.label.toUpperCase()}</h4><p>{desc[n.k] || ''}</p>
+          </button>
+        ))}
       </div>
     </>
   );
@@ -618,7 +583,7 @@ const CiviliansPage = ({ civilians }) => {
 
 /* ---------------- Network (Kumu-style) ---------------- */
 const NODE_TYPES = {
-  Person: '#f2c14e', Group: '#ef5a5a', Organization: '#4f7cff', Location: '#4ade80', Asset: '#b58cff'
+  Person: '#3b82f6', Group: '#ef5a5a', Organization: '#4f7cff', Location: '#4ade80', Asset: '#b58cff'
 };
 const NR = 24;
 const NetworkPage = ({ nodes, links, isCmd, openModal, remove }) => {
@@ -828,7 +793,7 @@ const NetworkPage = ({ nodes, links, isCmd, openModal, remove }) => {
                 const hot = sel && (l.from === sel || l.to === sel);
                 return (
                   <g key={l.id} opacity={sel && !hot ? 0.25 : 1}>
-                    <line x1={s.x} y1={s.y} x2={x2} y2={y2} stroke={hot ? '#f2c14e' : '#566074'} strokeWidth={hot ? 2 : 1.3} markerEnd="url(#arr)" />
+                    <line x1={s.x} y1={s.y} x2={x2} y2={y2} stroke={hot ? '#3b82f6' : '#566074'} strokeWidth={hot ? 2 : 1.3} markerEnd="url(#arr)" />
                     {l.label && <text x={(s.x + t.x) / 2} y={(s.y + t.y) / 2 - 4} textAnchor="middle" className="net-elabel" dir="auto">{l.label}</text>}
                   </g>
                 );
@@ -1029,7 +994,7 @@ const StaffPage = ({ users, isCmd, openModal, remove }) => (
               </div>
             ))}
         </div>
-        <button className="btn btn-outline btn-block" style={{ padding: 12, borderColor: 'rgba(242,193,78,.5)', color: 'var(--cyan)' }} onClick={() => openModal('staff')}>
+        <button className="btn btn-outline btn-block" style={{ padding: 12, borderColor: 'rgba(47,123,255,.5)', color: 'var(--cyan)' }} onClick={() => openModal('staff')}>
           <i className="fa-solid fa-user-plus" /> Enroll New Agent
         </button>
       </>
